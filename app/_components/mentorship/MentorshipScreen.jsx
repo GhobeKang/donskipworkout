@@ -29,7 +29,7 @@ function MentorRegistration({ on_registered, on_unauthorized }) {
         placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck={false} autoCapitalize="none"
         disabled={action.pending} onChange={(event) => set_mentor_uuid(event.target.value)} /></label>
       <label className={styles.consent}><input type="checkbox" checked={sharing_consent} required disabled={action.pending} onChange={(event) => set_sharing_consent(event.target.checked)} />
-        <span>{t('이 코치에게 내 연구일지 전체와 운동 수행 리포트를 공유하고, 연구일지 수정 권한을 부여합니다.')}</span></label>
+        <span>{t('이 코치에게 내 연구일지 전체와 운동 수행 리포트를 공유하고, 연구일지 수정 권한을 부여합니다.')} {t('운동을 인증하면 코치에게 알림이 전송됩니다.')}</span></label>
       <p className={styles.muted}>{t('회원 한 명당 코치 한 명을 등록할 수 있습니다. 양쪽 모두 언제든 관계를 해제할 수 있습니다.')}</p>
       <RequestState error={action.error} />
       <button className="wideButton primary" type="submit" disabled={action.pending || !sharing_consent || !mentor_uuid.trim()}>{t(action.pending ? '등록 중…' : '코치로 등록하기')}</button>
@@ -57,7 +57,7 @@ function RelationshipList({ role, status, on_select, on_unauthorized }) {
   </div>;
 }
 
-export default function MentorshipScreen({ on_unauthorized, on_research_change, initial_relationship_uuid = '', initial_tab = 'messages', initial_role = 'apprentice' }) {
+export default function MentorshipScreen({ on_unauthorized, on_research_change, initial_relationship_uuid = '', initial_tab = 'messages', initial_role = 'apprentice', initial_workout_date }) {
   const { t } = useLanguage();
   const [revision, set_revision] = useState(0);
   const [active_role, set_active_role] = useState(initial_role);
@@ -73,7 +73,8 @@ export default function MentorshipScreen({ on_unauthorized, on_research_change, 
   }, []);
   const refresh = () => { set_retry_count(0); set_revision((value) => value + 1); };
   if (selected_relationship_uuid) return <MentorWorkspace key={selected_relationship_uuid}
-    initial_tab={initial_tab}
+    initial_tab={selected_relationship_uuid === initial_relationship_uuid ? initial_tab : 'messages'}
+    initial_workout_date={selected_relationship_uuid === initial_relationship_uuid ? initial_workout_date : undefined}
     relationship_uuid={selected_relationship_uuid} on_unauthorized={on_unauthorized} on_research_change={on_research_change}
     on_back={() => { set_selected_relationship_uuid(''); refresh(); }} />;
   return <section className="viewPanel isVisible">
@@ -100,7 +101,7 @@ export default function MentorshipScreen({ on_unauthorized, on_research_change, 
         <label className={styles.historyToggle}><input type="checkbox" checked={show_history} onChange={(event) => set_show_history(event.target.checked)} />{t('해제된 관계의 대화 보기')}</label>
         {active_role === 'apprentice' && !show_history ? (dashboard.data.mentor ? <article className={styles.card}>
           <p className="eyebrow">{t('내 코치')}</p><h2>{dashboard.data.mentor.counterpart_name}</h2>
-          <p className={styles.muted}>{t('내 연구일지와 수행 리포트를 공유하고 있습니다.')}</p>
+          <p className={styles.muted}>{t('내 연구일지와 수행 리포트를 공유하고 있습니다.')} {t('운동을 인증하면 코치에게 알림이 전송됩니다.')}</p>
           <button type="button" className="wideButton primary" onClick={() => set_selected_relationship_uuid(dashboard.data.mentor.relationship_uuid)}>
             <MaterialIcon>chat_bubble</MaterialIcon>{t('코치에게 문의하기')}{dashboard.data.mentor.unread_count > 0 ? ` (${dashboard.data.mentor.unread_count})` : ''}
           </button>

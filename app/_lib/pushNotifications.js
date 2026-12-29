@@ -79,7 +79,7 @@ async function register_push_device({ user_uuid, language = 'ko' }) {
       await prepare_workout_notifications_for_user(user_uuid);
       if (disposed) return;
       if (Capacitor.getPlatform() === 'android') {
-        for (const [id, name] of [['workout-push', '운동 알림'], ['server-push', '챌린지 알림']]) {
+        for (const [id, name] of [['workout-push', '운동 알림'], ['server-push', '챌린지 알림'], ['coaching-local', '코칭 알림']]) {
           await PushNotifications.createChannel({id, name: translate(name, [], language), importance: 4, visibility: 0, vibration: true});
           if (disposed) return;
         }

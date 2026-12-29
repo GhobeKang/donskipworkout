@@ -89,6 +89,9 @@ class settingsData(requestModel):
     notification_free_workout_enabled: StrictBool = False
     notification_missed_enabled: StrictBool = True
     notification_snooze_enabled: StrictBool = True
+    notification_mentor_checkin_enabled: StrictBool = True
+    notification_mentor_message_enabled: StrictBool = True
+    notification_mentor_research_edit_enabled: StrictBool = True
 
     @field_validator('country_code', mode='before')
     @classmethod

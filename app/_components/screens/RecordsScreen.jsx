@@ -9,6 +9,7 @@ import ExerciseProgress from '../records/ExerciseProgress';
 import WeeklyMuscleActivity from '../records/WeeklyMuscleActivity';
 import WeeklyShare from '../sharing/WeeklyShare';
 import RecordStatistics from '../records/RecordStatistics';
+import ResearchRecordList from '../records/ResearchRecordList';
 import { format_workout_duration } from '../../_lib/workoutTime';
 import records_styles from './RecordsScreen.module.css';
 
@@ -33,16 +34,19 @@ export default function RecordsScreen({ revision, on_unauthorized, initial_tab, 
   const { t, language } = useLanguage();
   const [selected_month, set_selected_month] = useState(() => month_for_date(initial_workout_date, timezone));
   const [selected_tab, set_selected_tab] = useState(initial_tab);
+  const [list_type, set_list_type] = useState('workout');
+  const show_workout_list = selected_tab === 'list' && list_type === 'workout';
+  const show_monthly_records = selected_tab === 'calendar' || show_workout_list;
   const [reload_count, set_reload_count] = useState(0);
   const { year, month } = selected_month;
   const records = useApiResource('/records?year=' + year + '&month=' + month + '&limit=100', revision + ':' + reload_count, on_unauthorized);
   useEffect(() => {
-    if (!focus_record_uuid || selected_tab !== 'list' || !records.data?.records.some((record) => record.session_uuid === focus_record_uuid)) return;
+    if (!focus_record_uuid || !show_workout_list || !records.data?.records.some((record) => record.session_uuid === focus_record_uuid)) return;
     const record_element = document.getElementById(`record-${focus_record_uuid}`);
     if (!record_element) return;
     record_element.scrollIntoView({ behavior: 'smooth', block: 'center' });
     record_element.focus({ preventScroll: true });
-  }, [focus_record_uuid, records.data, selected_tab]);
+  }, [focus_record_uuid, records.data, show_workout_list]);
   const change_month = (offset) => {
     const next_month = new Date(Date.UTC(year, month - 1 + offset, 1));
     set_selected_month({ year: next_month.getUTCFullYear(), month: next_month.getUTCMonth() + 1 });
@@ -56,7 +60,7 @@ export default function RecordsScreen({ revision, on_unauthorized, initial_tab, 
     <div className={records_styles.recordsTabs} role="group" aria-label={t('기록 보기')}>
       {[
         ['calendar', '캘린더', '캘린더'],
-        ['list', '목록', '운동 목록'],
+        ['list', '목록', '목록'],
         ['muscles', '근육', '근육 활동'],
         ['progress', '성장', '성장 추이'],
         ['stats', '통계', '통계'],
@@ -66,12 +70,17 @@ export default function RecordsScreen({ revision, on_unauthorized, initial_tab, 
     {selected_tab === 'progress' && <ExerciseProgress revision={revision} on_unauthorized={on_unauthorized} timezone={timezone} />}
     {selected_tab === 'muscles' && <WeeklyMuscleActivity revision={revision} on_unauthorized={on_unauthorized} timezone={timezone} initial_workout_date={initial_workout_date} />}
     {selected_tab === 'stats' && <RecordStatistics revision={revision} year={year} month={month} on_change_month={change_month} on_unauthorized={on_unauthorized} />}
-    {['calendar', 'list'].includes(selected_tab) && <div className="calendarHeader">
+    {selected_tab === 'list' && <div className={records_styles.listTabs} role="group" aria-label={t('기록 종류')}>
+      <button type="button" aria-pressed={list_type === 'workout'} onClick={() => set_list_type('workout')}>{t('운동 목록')}</button>
+      <button type="button" aria-pressed={list_type === 'research'} onClick={() => set_list_type('research')}>{t('연구 목록')}</button>
+    </div>}
+    {selected_tab === 'list' && list_type === 'research' && <ResearchRecordList on_unauthorized={on_unauthorized} timezone={timezone} />}
+    {show_monthly_records && <div className="calendarHeader">
       <button className="textButton" aria-label={t("이전 달")} disabled={year === 2000 && month === 1} onClick={() => change_month(-1)}>‹</button>
       <strong>{format_workout_date(`${year}-${String(month).padStart(2, '0')}-01`, language, { year: 'numeric', month: 'long' })}</strong>
       <button className="textButton" aria-label={t("다음 달")} disabled={year === 2100 && month === 12} onClick={() => change_month(1)}>›</button>
     </div>}
-    {['calendar', 'list'].includes(selected_tab) && <RequestState loading={records.loading} error={records.error} on_retry={reload_count < 2 ? () => set_reload_count((value) => value + 1) : undefined} />}
+    {show_monthly_records && <RequestState loading={records.loading} error={records.error} on_retry={reload_count < 2 ? () => set_reload_count((value) => value + 1) : undefined} />}
     {selected_tab === 'calendar' && calendar_data && <div className="calendarCard">
       <div className="sectionHeading"><h2>{t('출석의 흔적')}</h2><span className="infoText">{t('{0}일 출석', [calendar_data.completed_days.length])}</span></div>
       <div className="calendarWeekdays">{day_names.map((day, day_index) => <span key={day}>{language === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day_index] : day}</span>)}</div>
@@ -96,7 +105,7 @@ export default function RecordsScreen({ revision, on_unauthorized, initial_tab, 
       </div>
       <div className="legend"><span>✓ {t('운동 완료')}</span><span>− {t('휴식')}</span><span>× {t('미실행')}</span></div>
     </div>}
-    {['calendar', 'list'].includes(selected_tab) && records.data && <>
+    {show_monthly_records && records.data && <>
       <div className="recentHeading"><h2>{selected_tab === 'list' ? t("운동 목록") : t("이번 달 기록")}</h2><span>{records.data.pagination.total}{t("건")}</span></div>
       <div className="recordList">{records.data.records.length ? records.data.records.map((record) => {
         const is_focused_record = record.session_uuid === focus_record_uuid;

@@ -90,6 +90,9 @@ def settings_output(database, user_id):
         'notification_free_workout_enabled': settings.notification_free_workout_enabled,
         'notification_missed_enabled': settings.notification_missed_enabled,
         'notification_snooze_enabled': settings.notification_snooze_enabled,
+        'notification_mentor_checkin_enabled': settings.notification_mentor_checkin_enabled,
+        'notification_mentor_message_enabled': settings.notification_mentor_message_enabled,
+        'notification_mentor_research_edit_enabled': settings.notification_mentor_research_edit_enabled,
     }
 
 

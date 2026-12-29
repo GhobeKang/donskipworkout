@@ -8,7 +8,7 @@ import useNotificationInbox from '../../_hooks/useNotificationInbox';
 import { notification_destination } from '../../_lib/notificationNavigation';
 import { api_request } from '../../_lib/api';
 import { enable_push_notifications, refresh_push_registration } from '../../_lib/pushNotifications';
-import { take_coaching_notification_open } from '../../_lib/coachingNotifications';
+import { is_coaching_push, queue_coaching_notification_open, take_coaching_notification_open } from '../../_lib/coachingNotifications';
 import BottomNavigation from '../layout/BottomNavigation';
 import StatusBar from '../layout/StatusBar';
 import NotificationInbox from '../notifications/NotificationInbox';
@@ -46,7 +46,7 @@ export default function AuthenticatedApp({ user, on_unauthorized, on_logout, on_
   const [notifications_open, set_notifications_open] = useState(false);
   const [challenge_navigation, set_challenge_navigation] = useState(null);
   const notification_inbox = useNotificationInbox({ user_uuid: user.user_uuid, is_open: notifications_open, on_unauthorized });
-  useCoachingNotifications({ user_uuid: user.user_uuid, language, on_unauthorized });
+  useCoachingNotifications(user.user_uuid);
   const last_saved_timer_revision = useRef('');
   const [pending, set_pending] = useState(false);
   const [toast_message, set_toast_message] = useState('');
@@ -69,7 +69,13 @@ export default function AuthenticatedApp({ user, on_unauthorized, on_logout, on_
     set_selected_workout_record(null);
     set_coaching_research(destination.research || null);
     set_coaching_navigation(destination.coaching || null);
-    set_challenge_navigation(destination.room_uuid ? { room_uuid: destination.room_uuid, notification_uuid: notification.notification_uuid } : null);
+    if (notification.category === 'room_deleted') {
+      const next_url = new URL(window.location.href);
+      next_url.searchParams.delete('room');
+      window.history.replaceState({}, '', next_url);
+    }
+    set_challenge_navigation(destination.view === 'challenge'
+      ? { room_uuid: destination.room_uuid, notification_uuid: notification.notification_uuid } : null);
     if (destination.research || destination.coaching?.target === 'research') set_exercise_research_revision((value) => value + 1);
     set_current_view(destination.view);
   }, []);
@@ -78,14 +84,12 @@ export default function AuthenticatedApp({ user, on_unauthorized, on_logout, on_
     const open_coaching_notification = () => {
       const notification = take_coaching_notification_open(user.user_uuid);
       if (!notification) return;
-      research_updated();
-      open_notification_destination(notification, notification_destination({ ...notification,
-        category: notification.target === 'messages' ? 'mentor_message' : 'mentor_research_edit' }));
+      open_notification_destination(notification, notification_destination(notification));
       api_request(`/notifications/inbox/${notification.notification_uuid}/read`, { method: 'PUT', body: {} }).then(() => {
         window.dispatchEvent(new Event('notification-inbox-changed'));
       }).catch((error) => {
         if (error.status === 401) on_unauthorized();
-        else console.error('[COACHING_LOCAL_NOTIFICATION_READ_ERROR]', error.status || error.name);
+        else console.error('[COACHING_NOTIFICATION_READ_ERROR]', error.status || error.name);
       });
     };
     window.addEventListener('coaching-notification-open', open_coaching_notification);
@@ -125,9 +129,7 @@ export default function AuthenticatedApp({ user, on_unauthorized, on_logout, on_
   useEffect(() => {
     if (onboarding?.required) return undefined;
     let disposed = false;
-    enable_push_notifications({user_uuid: user.user_uuid, language, request_permission: false}).then(() => {
-      if (!disposed) window.dispatchEvent(new Event('coaching-notifications-refresh'));
-    }).catch((error) => {
+    enable_push_notifications({user_uuid: user.user_uuid, language, request_permission: false}).catch((error) => {
       if (disposed) return;
       if (error.status === 401) on_unauthorized();
       else set_toast_message(localize_message(error.message || '푸시 기기 등록에 실패했습니다.'));
@@ -139,6 +141,10 @@ export default function AuthenticatedApp({ user, on_unauthorized, on_logout, on_
     let listener;
     let disposed = false;
     PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+      if (is_coaching_push(notification.data)) {
+        queue_coaching_notification_open(notification);
+        return;
+      }
       const room_uuid = notification.data?.room_uuid;
       if (!room_uuid) {
         if (notification.data?.category === 'workout_reminder') {
@@ -283,7 +289,7 @@ export default function AuthenticatedApp({ user, on_unauthorized, on_logout, on_
       <WorkoutLogScreen ref={workout_log_ref} user_uuid={user.user_uuid} initial_workout_date={today.data?.workout_date} is_active={current_view === 'workout'} catalog_revision={exercise_catalog_revision} research_revision={exercise_research_revision} on_research_change={refresh_exercise_research} on_unauthorized={on_unauthorized} on_open_library={() => navigate_to('workout-library')} on_open_checkin={() => navigate_to('checkin')} on_saved={refresh_today} timezone={settings.data?.timezone || today.data?.timezone} />
       {current_view === 'workout-library' && <WorkoutScreen on_unauthorized={on_unauthorized} on_back={() => navigate_to('workout')} on_catalog_change={refresh_exercise_catalog} on_research_change={refresh_exercise_research} />}
       {current_view === 'challenge' && <CommunityGate on_unauthorized={on_unauthorized}><ChallengeScreen key={challenge_navigation?.notification_uuid || 'challenge-home'} initial_room_uuid={challenge_navigation?.room_uuid} user_uuid={user.user_uuid} is_active={current_view === 'challenge'} on_unauthorized={on_unauthorized} on_back={() => navigate_to('today')} on_open_mentorship={() => navigate_to('mentorship')} on_open_notifications={() => set_notifications_open(true)} /></CommunityGate>}
-      {current_view === 'mentorship' && <CommunityGate on_unauthorized={on_unauthorized}><MentorshipScreen key={coaching_navigation?.notification_uuid || 'coaching-home'} initial_relationship_uuid={coaching_navigation?.relationship_uuid} initial_tab={coaching_navigation?.target} initial_role={coaching_navigation?.role} on_unauthorized={on_unauthorized} on_research_change={refresh_exercise_research} /></CommunityGate>}
+      {current_view === 'mentorship' && <CommunityGate on_unauthorized={on_unauthorized}><MentorshipScreen key={coaching_navigation?.notification_uuid || 'coaching-home'} initial_relationship_uuid={coaching_navigation?.relationship_uuid} initial_tab={coaching_navigation?.target} initial_role={coaching_navigation?.role} initial_workout_date={coaching_navigation?.workout_date} on_unauthorized={on_unauthorized} on_research_change={refresh_exercise_research} /></CommunityGate>}
       {coaching_research && <ExerciseResearchModal key={coaching_research.notification_uuid} exercise={coaching_research} on_change={refresh_exercise_research} on_close={() => set_coaching_research(null)} on_unauthorized={on_unauthorized} />}
       {current_view === 'settings' && <>
         <HelpLink entry />

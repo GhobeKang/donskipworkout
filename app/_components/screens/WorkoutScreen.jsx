@@ -50,6 +50,7 @@ export default function WorkoutScreen({ on_unauthorized, on_back, on_catalog_cha
       set_editing_exercise(null);
       set_revision((value) => value + 1);
       on_catalog_change();
+      if (!editing_id) on_back();
     } catch (error) {
       if (error.status === 401) on_unauthorized();
       else set_error_message(error.message);
@@ -102,16 +103,18 @@ export default function WorkoutScreen({ on_unauthorized, on_back, on_catalog_cha
       {matching_exercises.length ? matching_exercises.map((exercise) => {
         const secondary_name = exercise_secondary_label(exercise, language);
         return <article className="exerciseLibraryItem" key={`${exercise.exercise_source}:${exercise.exercise_id}`}>
-        <div className="exerciseLibraryText"><strong>{exercise_label(exercise, language)} <span className="exerciseSourceBadge">{exercise.exercise_source === 'shared' ? t("기본") : t("내 종목")}</span></strong>
+          <strong>{exercise_label(exercise, language)}</strong>
           {secondary_name && <small className="exerciseAlternateName">{secondary_name}</small>}
-          <small>{exercise_area_label(exercise, language)}{exercise.last_sets.length ? ` · ${t("최근 {0}", [exercise.last_sets.map((item) => t("{0}kg × {1}회", [item.weight_kg, item.reps])).join(' · ')])}` : ` · ${t("아직 기록한 세트가 없습니다")}`}</small>
+          <div className="exerciseLibraryMeta">
+            <small><span className="exerciseSourceBadge">{exercise.exercise_source === 'shared' ? t("기본") : t("내 종목")}</span> · {exercise_area_label(exercise, language)}</small>
+            {exercise.exercise_source === 'custom' && <div className="exerciseItemActions">
+              <button type="button" aria-label={t("{0} 종목 수정", [exercise.name])} aria-haspopup="dialog" disabled={pending_id !== null} onClick={() => open_editor(exercise)}><MaterialIcon>edit</MaterialIcon></button>
+              <button type="button" aria-label={t("{0} 삭제", [exercise.name])} disabled={pending_id !== null} onClick={() => remove_exercise(exercise)}><MaterialIcon>delete</MaterialIcon></button>
+            </div>}
+          </div>
+          <small>{exercise.last_sets.length ? t("최근 {0}", [exercise.last_sets.map((item) => t("{0}kg × {1}회", [item.weight_kg, item.reps])).join(' · ')]) : t("아직 기록한 세트가 없습니다")}</small>
           <ExerciseResearchSummary latest_record={exercise.latest_research_record} on_open={() => set_research_exercise(exercise)} disabled={pending_id !== null} />
-        </div>
-        {exercise.exercise_source === 'custom' && <div className="exerciseItemActions">
-          <button type="button" aria-label={t("{0} 종목 수정", [exercise.name])} aria-haspopup="dialog" disabled={pending_id !== null} onClick={() => open_editor(exercise)}><MaterialIcon>edit</MaterialIcon></button>
-          <button type="button" aria-label={t("{0} 삭제", [exercise.name])} disabled={pending_id !== null} onClick={() => remove_exercise(exercise)}><MaterialIcon>delete</MaterialIcon></button>
-        </div>}
-      </article>;
+        </article>;
       }) : <p className="emptyState">{exercises.data.length ? t("검색 결과가 없습니다. 다른 이름으로 검색하거나 새 종목을 만들어 보세요.") : t("등록한 운동 종목이 없습니다. 자주 하는 운동부터 추가해 보세요.")}</p>}
     </section>}
   </section>;

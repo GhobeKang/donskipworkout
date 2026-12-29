@@ -6,6 +6,8 @@ import styles from './Notifications.module.css';
 
 const category_labels = {
   mentor_message: ['forum', '코칭 메시지'], mentor_research_edit: ['edit_note', '연구일지'],
+  mentor_checkin: ['fitness_center', '운동 인증'],
+  room_deleted: ['delete', '챌린지'],
   workout_reminder: ['fitness_center', '운동'], push_test: ['notifications', '알림 테스트'],
 };
 
@@ -66,7 +68,9 @@ export default function NotificationInbox({ inbox, on_close, on_open_notificatio
             <span className={styles.icon}><MaterialIcon>{icon}</MaterialIcon></span>
             <span className={styles.text}>
               <span className={styles.meta}><span>{t(label)}</span>{!Number.isNaN(notification_time.getTime()) && <time dateTime={notification.created_at}>{date_formatter.format(notification_time)}</time>}</span>
-              <strong>{language === 'en' && notification.title_en ? notification.title_en : t(notification.title)}</strong>
+              <strong>{notification.category === 'room_deleted' && notification.room_name
+                ? t('{0} 방이 삭제되었습니다.', [notification.room_name])
+                : language === 'en' && notification.title_en ? notification.title_en : t(notification.title)}</strong>
               <span className={styles.body}>{language === 'en' && notification.body_en ? notification.body_en : notification.custom_message ? notification.body : t(notification.body)}</span>
               {!notification.read_at && <span className={styles.unreadLabel}>{t('읽지 않음')}</span>}
             </span>

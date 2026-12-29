@@ -19,6 +19,7 @@ from .database import (
     workoutSession,
     workoutSet,
 )
+from .mentorship_notifications import lock_coaching_accounts, notify_mentor_checkin
 from .photo_processing import (
     max_upload_bytes,
     photo_branding_id,
@@ -161,10 +162,7 @@ def complete_photo(
         branding_language,
         character_id,
     )
-    # Same user lock as manual attendance: serialize concurrent daily writes.
-    database.scalar(
-        select(userAccount).where(userAccount.user_id == user.user_id).with_for_update()
-    )
+    relationship_uuid = lock_coaching_accounts(database, user.user_id)
     existing = database.scalar(
         select(workoutPhoto).where(workoutPhoto.submission_id == str(submission_id))
     )
@@ -272,6 +270,8 @@ def complete_photo(
             accepted_at,
             saved_photo.photo_id,
         )
+        if not is_photo_supplement:
+            notify_mentor_checkin(database, user, session, relationship_uuid)
         database.commit()
     except Exception:
         database.rollback()

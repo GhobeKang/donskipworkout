@@ -32,7 +32,6 @@ export default function NotificationPermissionSettings({ user_uuid, onboarding_r
       const result = await enable_push_notifications({ user_uuid, language, request_permission: true });
       if (mounted_ref.current) {
         set_permission(result.registered ? 'granted' : 'denied');
-        if (result.registered) window.dispatchEvent(new Event('coaching-notifications-refresh'));
       }
     } catch (request_error) {
       if (mounted_ref.current) set_error(request_error.message);

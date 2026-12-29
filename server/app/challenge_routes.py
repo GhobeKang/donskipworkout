@@ -322,7 +322,7 @@ def delete_challenge_room(room_uuid: str, user: communityUserDependency, databas
             notificationOutbox.event_id.in_(
                 select(notificationEvent.event_id).where(notificationEvent.round_id.in_(round_ids))
             ),
-            notificationOutbox.status == 'queued',
+            notificationOutbox.status.in_(['queued', 'processing']),
         )
         .values(status='cancelled', last_error='room_deleted')
     )
@@ -330,6 +330,7 @@ def delete_challenge_room(room_uuid: str, user: communityUserDependency, databas
         select(challengeRoundMember.user_id).where(
             challengeRoundMember.round_id.in_(round_ids),
             challengeRoundMember.user_id != user.user_id,
+            challengeRoundMember.participant_status.not_in(['withdrawn', 'removed']),
         )
     ).all())
     for recipient_id in recipient_ids:

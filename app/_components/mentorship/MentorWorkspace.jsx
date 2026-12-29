@@ -11,9 +11,9 @@ import MentorReport from './MentorReport';
 import styles from './Mentorship.module.css';
 import HelpLink from '../help/HelpLink';
 
-export default function MentorWorkspace({ relationship_uuid, on_unauthorized, on_back, on_research_change, initial_tab = 'messages' }) {
+export default function MentorWorkspace({ relationship_uuid, on_unauthorized, on_back, on_research_change, initial_tab = 'messages', initial_workout_date }) {
   const { t } = useLanguage();
-  const [active_tab, set_active_tab] = useState(initial_tab === 'research' ? 'research' : 'messages');
+  const [active_tab, set_active_tab] = useState(['research', 'report'].includes(initial_tab) ? initial_tab : 'messages');
   const [revision, set_revision] = useState(0);
   const [retry_count, set_retry_count] = useState(0);
   const resource = useApiResource(`/mentorship/relationships/${relationship_uuid}`, revision, on_unauthorized);
@@ -31,7 +31,7 @@ export default function MentorWorkspace({ relationship_uuid, on_unauthorized, on
       </div>}
       {(active_tab === 'messages' || relationship.ended_at) && <MentorConversation relationship={relationship} on_unauthorized={on_unauthorized} />}
       {active_tab === 'research' && !relationship.ended_at && <MentorResearchRecords relationship_uuid={relationship_uuid} on_unauthorized={on_unauthorized} on_change={on_research_change} />}
-      {active_tab === 'report' && !relationship.ended_at && <MentorReport relationship_uuid={relationship_uuid} timezone={relationship.counterpart_timezone} on_unauthorized={on_unauthorized} />}
+      {active_tab === 'report' && !relationship.ended_at && <MentorReport relationship_uuid={relationship_uuid} timezone={relationship.counterpart_timezone} initial_workout_date={initial_workout_date} on_unauthorized={on_unauthorized} />}
       <article className={styles.card}>
         <SafetyActions content_type="user" content_id={relationship.counterpart_uuid} on_unauthorized={on_unauthorized} />
         {!relationship.ended_at && <>

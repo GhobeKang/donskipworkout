@@ -616,14 +616,15 @@ img { max-width: 100%; }
 .exerciseEditorHeader { margin-bottom: var(--form_field_gap); padding-right: 34px; }
 .exerciseEditorActions { margin-top: var(--form_field_gap); }
 .exerciseLibrary { display: grid; gap: 12px; }
-.exerciseLibraryItem { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.exerciseLibraryItem > div:first-child { min-width: 0; }
+.exerciseLibraryItem { min-width: 0; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.exerciseLibraryMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
 .exerciseLibraryItem strong, .exerciseLibraryItem small { display: block; overflow-wrap: anywhere; }
-.exerciseLibraryItem small { margin-top: 5px; color: var(--muted); font-size: 12px; }
+.exerciseLibraryItem small { color: var(--muted); font-size: 12px; }
 .exercisePickerOptionText .exerciseAlternateName, .exerciseLibraryItem .exerciseAlternateName { color: var(--accent-text); }
 .exerciseSourceBadge { color: var(--accent-text); font-size: 11px; font-weight: 500; }
 .exerciseItemActions { display: flex; flex-shrink: 0; }
-.exerciseLibraryText { flex: 1; }
+.exerciseItemActions .material-symbols-rounded { font-size: 18px; }
+.exerciseLibraryItem .exerciseResearchSummary { margin-bottom: 0; }
 .exerciseResearchSummary { min-width: 0; margin: 8px 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .exerciseResearchOpen { display: flex; align-items: center; gap: 6px; min-height: 44px; width: 100%; text-align: left; }
 .exerciseResearchOpen .material-symbols-rounded:last-child { margin-left: auto; }

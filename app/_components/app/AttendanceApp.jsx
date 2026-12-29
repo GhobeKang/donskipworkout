@@ -9,7 +9,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { api_request } from '../../_lib/api';
 import { clear_workout_notifications, prepare_workout_notifications_for_user } from '../../_lib/notifications';
 import { get_push_installation_uuid } from '../../_lib/pushNotifications';
-import { queue_coaching_notification_open } from '../../_lib/coachingNotifications';
+import { is_coaching_push, queue_coaching_notification_open } from '../../_lib/coachingNotifications';
 import AuthScreen from '../screens/AuthScreen';
 import RequestState from '../ui/RequestState';
 import StatusBar from '../layout/StatusBar';
@@ -64,6 +64,10 @@ function AttendanceContent() {
     let listener;
     let disposed = false;
     PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+      if (is_coaching_push(notification.data)) {
+        queue_coaching_notification_open(notification);
+        return;
+      }
       const room_uuid = notification.data?.room_uuid;
       if (!room_uuid) return;
       const next_url = new URL(window.location.href);

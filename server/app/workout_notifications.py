@@ -11,7 +11,9 @@ from sqlalchemy.orm import noload
 
 from .database import (
     attendanceSetting,
+    mentorRelationship,
     notificationEvent,
+    notificationInbox,
     notificationOutbox,
     pushDevice,
     scheduleDay,
@@ -19,6 +21,7 @@ from .database import (
     userOnboarding,
     workoutSession,
 )
+from .mentorship_notifications import coaching_notification_categories, coaching_push_enabled
 
 workout_category = 'workout_reminder'
 notification_lifetime = timedelta(minutes=10)
@@ -267,6 +270,23 @@ def notification_cancellation_reason(database, event, device, now):
         sender_credential = database.get(userCredential, event.sender_user_id)
         if sender_credential is None or not sender_credential.is_active:
             return 'sender_inactive'
+    if event.category in coaching_notification_categories:
+        if not coaching_push_enabled(database, event.recipient_user_id, event.category):
+            return 'coaching_push_disabled'
+        relationship = database.scalar(select(mentorRelationship).where(
+            mentorRelationship.relationship_uuid == event.payload.get('relationship_uuid'),
+            mentorRelationship.ended_at.is_(None),
+        ))
+        if not relationship or {relationship.mentor_user_id, relationship.apprentice_user_id} != {
+            event.recipient_user_id, event.sender_user_id,
+        }:
+            return 'coaching_relationship_ended'
+        if event.category == 'mentor_checkin' and relationship.mentor_user_id != event.recipient_user_id:
+            return 'invalid_coach_recipient'
+        inbox = database.get(notificationInbox, event.event_id)
+        if not inbox or inbox.read_at is not None:
+            return 'coaching_notification_already_read'
+        return None
     if event.category not in {workout_category, 'push_test'}:
         return None
     expires_at = parse_notification_time(event.payload.get('expires_at'))

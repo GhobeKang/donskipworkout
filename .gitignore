@@ -49,6 +49,8 @@ supabase/migrations/*
 !supabase/migrations/20261124130223_dba_delete_lookup_indexes.sql
 !supabase/migrations/20261124131332_dba_reference_integrity.sql
 !supabase/migrations/20261126085650_reconcile_shared_exercise_primary_targets.sql
+!supabase/migrations/20261227041207_mentor_checkin_notifications.sql
+!supabase/migrations/20261227041227_coaching_push_preferences.sql
 .gradle/
 etc/
 out/

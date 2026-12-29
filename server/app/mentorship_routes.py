@@ -9,15 +9,18 @@ from sqlalchemy import case, func, or_, select
 from .coaching_routes import coachingMessageInput
 from .community_policy import communityUserDependency
 from .database import (
-    exerciseItem,
     exerciseResearchRecord,
     mentorMessage,
     mentorRelationship,
-    sharedExerciseItem,
     userAccount,
     userCredential,
 )
-from .exercise_research import research_record_output, research_revision_output, save_research_edit
+from .exercise_research import (
+    research_record_feed,
+    research_record_output,
+    research_revision_output,
+    save_research_edit,
+)
 from .mentorship_notifications import (
     coaching_notification_feed,
     mark_coaching_message_notifications_read,
@@ -339,20 +342,7 @@ def list_apprentice_research(
     before_id: int | None = Query(default=None, gt=0),
 ):
     _, apprentice = require_active_apprentice(database, relationship_uuid, user.user_id)
-    query = select(exerciseResearchRecord, func.coalesce(
-        exerciseItem.name, sharedExerciseItem.name,
-    )).outerjoin(exerciseItem, exerciseItem.exercise_id == exerciseResearchRecord.exercise_id).outerjoin(
-        sharedExerciseItem, sharedExerciseItem.exercise_id == exerciseResearchRecord.shared_exercise_id,
-    ).where(exerciseResearchRecord.user_id == apprentice.user_id)
-    if before_id is not None:
-        query = query.where(exerciseResearchRecord.record_id < before_id)
-    records = database.execute(query.order_by(exerciseResearchRecord.record_id.desc()).limit(21)).all()
-    return {
-        'records': [{**research_record_output(record, database), 'exercise_name': name,
-                     'exercise_source': 'shared' if record.shared_exercise_id is not None else 'custom'}
-                    for record, name in records[:20]],
-        'next_cursor': records[19][0].record_id if len(records) > 20 else None,
-    }
+    return research_record_feed(database, apprentice.user_id, before_id)
 
 
 def require_apprentice_record(database, relationship_uuid, user_id, record_id, *, lock=False):

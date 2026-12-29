@@ -25,7 +25,7 @@ export default function useMentorshipAction(on_unauthorized) {
       const result = await api_request(path, { method, body, signal: controller.signal });
       if (controller.signal.aborted) return null;
       attempts_ref.current.failures = 0;
-      if (method === 'DELETE') window.dispatchEvent(new Event('coaching-notifications-refresh'));
+      if (method === 'DELETE') window.dispatchEvent(new Event('notification-inbox-changed'));
       return result;
     } catch (request_error) {
       if (controller.signal.aborted) return null;

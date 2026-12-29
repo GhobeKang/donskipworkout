@@ -11,7 +11,7 @@ from .database import (
     sharedExerciseItem,
     userAccount,
 )
-from .mentorship_notifications import lock_research_coaching_accounts, notify_research_edit
+from .mentorship_notifications import lock_coaching_accounts, notify_research_edit
 from .schemas import exerciseResearchData, exerciseResearchInput, exerciseResearchListData
 from .security import databaseDependency, userDependency, utc_now
 
@@ -19,9 +19,11 @@ router = APIRouter(prefix='/api/v1/exercises')
 exercise_source_type = Literal['custom', 'shared']
 
 
-def research_record_output(record, database=None):
+def research_record_output(record, database=None, *, editor_name=None):
     editor_id = getattr(record, 'updated_by_user_id', None)
-    editor = database.get(userAccount, editor_id) if database is not None and editor_id else None
+    if database is not None and editor_id:
+        editor = database.get(userAccount, editor_id)
+        editor_name = editor.display_name if editor else None
     return {
         'record_id': record.record_id,
         'content': record.content,
@@ -29,7 +31,7 @@ def research_record_output(record, database=None):
         'revision': getattr(record, 'revision', 1),
         'updated_at': record.updated_at.replace(tzinfo=timezone.utc).isoformat()
         if getattr(record, 'updated_at', None) else None,
-        'updated_by_name': (editor.display_name or '운동 사용자') if editor else None,
+        'updated_by_name': (editor_name or '운동 사용자') if editor_id else None,
         'edited_by_mentor': bool(editor_id and editor_id != getattr(record, 'user_id', None)),
     }
 
@@ -81,6 +83,41 @@ def research_record_query(user_id, exercise_source, exercise_id):
     return select(exerciseResearchRecord).where(
         exerciseResearchRecord.user_id == user_id, exercise_column == exercise_id,
     )
+
+
+def research_record_feed(database, user_id, before_id):
+    page_size = 20
+    query = select(
+        exerciseResearchRecord,
+        func.coalesce(exerciseItem.name, sharedExerciseItem.name),
+        userAccount.display_name,
+    ).outerjoin(exerciseItem, exerciseItem.exercise_id == exerciseResearchRecord.exercise_id).outerjoin(
+        sharedExerciseItem, sharedExerciseItem.exercise_id == exerciseResearchRecord.shared_exercise_id,
+    ).outerjoin(userAccount, userAccount.user_id == exerciseResearchRecord.updated_by_user_id).where(
+        exerciseResearchRecord.user_id == user_id,
+    )
+    if before_id is not None:
+        query = query.where(exerciseResearchRecord.record_id < before_id)
+    rows = database.execute(
+        query.order_by(exerciseResearchRecord.record_id.desc()).limit(page_size + 1)
+    ).all()
+    return {
+        'records': [{
+            **research_record_output(record, editor_name=editor_name),
+            'exercise_name': name,
+            'exercise_source': 'shared' if record.shared_exercise_id is not None else 'custom',
+            'exercise_id': record.shared_exercise_id or record.exercise_id,
+        } for record, name, editor_name in rows[:page_size]],
+        'next_cursor': rows[page_size - 1][0].record_id if len(rows) > page_size else None,
+    }
+
+
+@router.get('/research-records')
+def list_my_research_records(
+    user: userDependency, database: databaseDependency,
+    before_id: int | None = Query(default=None, gt=0, le=9223372036854775807),
+):
+    return research_record_feed(database, user.user_id, before_id)
 
 
 @router.get('/{exercise_source}/{exercise_id}/research-records', response_model=exerciseResearchListData)
@@ -187,7 +224,7 @@ def update_research_record(
     user: userDependency,
     database: databaseDependency,
 ):
-    relationship_uuid = lock_research_coaching_accounts(database, user.user_id)
+    relationship_uuid = lock_coaching_accounts(database, user.user_id)
     record = require_research_record(database, user.user_id, exercise_source, exercise_id, record_id)
     if save_research_edit(database, record, user.user_id, payload):
         notify_research_edit(database, record, user.user_id, relationship_uuid)

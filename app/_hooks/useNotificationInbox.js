@@ -88,7 +88,6 @@ export default function useNotificationInbox({ user_uuid, is_open, on_unauthoriz
       set_inbox((current) => ({ ...current, unread_count: Math.max(0, current.unread_count - 1),
         notifications: current.notifications.map((item) => item.notification_uuid === notification.notification_uuid
           ? { ...item, read_at: new Date().toISOString() } : item) }));
-      window.dispatchEvent(new Event('coaching-notifications-refresh'));
       return true;
     } catch (request_error) {
       if (controller.signal.aborted) return false;

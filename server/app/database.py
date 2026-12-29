@@ -109,6 +109,9 @@ class attendanceSetting(databaseBase):
     notification_free_workout_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     notification_missed_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     notification_snooze_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    notification_mentor_checkin_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    notification_mentor_message_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    notification_mentor_research_edit_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class scheduleDay(databaseBase):
@@ -701,8 +704,8 @@ class pushDevice(databaseBase):
 class notificationEvent(databaseBase):
     __tablename__ = 'notification_events'
     __table_args__ = (CheckConstraint(
-        "category IN ('rulebook_published', 'host_nudge', 'round_update', 'round_result', "
-        "'workout_reminder', 'push_test', 'mentor_message', 'mentor_research_edit')",
+        "category IN ('rulebook_published', 'host_nudge', 'round_update', 'round_result', 'room_deleted', "
+        "'workout_reminder', 'push_test', 'mentor_message', 'mentor_research_edit', 'mentor_checkin')",
         name='notification_events_category_check',
     ),)
     event_id: Mapped[int] = mapped_column(id_type, primary_key=True, autoincrement=True)

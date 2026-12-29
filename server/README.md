@@ -328,6 +328,22 @@ services:
         - import urllib.request; urllib.request.urlopen("https://kuuki-jp.com:8000/health", timeout=3)
 ```
 
+### 2026-12-01 API TLS 인증서 복구
+
+- 웹 포트 443의 인증서는 갱신됐지만 API 포트 8000의 복사본은 갱신되지 않아
+  2026-11-30 20:50 KST부터 인증서 검증이 실패했습니다. 기존 Certbot deploy hook에는
+  줄바꿈 오류와 존재하지 않는 Compose 파일 경로가 있었습니다.
+- `server/ops/renew_api_tls.sh`를 운영 서버의
+  `/etc/letsencrypt/renewal-hooks/deploy/attendance_api`에 설치했습니다.
+  해당 도메인의 인증서만 처리하고 체인·호스트·만료일·키 일치를 검증한 뒤,
+  제한된 파일 권한을 유지하며 인증서를 교체하고 API 컨테이너를 재시작합니다.
+  HTTPS 확인은 최초 요청과 최대 두 번의 재시도로 제한합니다.
+- 갱신 인증서의 만료일은 2027-01-30 06:18 KST입니다. 인증서 검증을 켠 외부 요청에서
+  `/health` 200, 비인증 `/api/v1/auth/session` 401과 앱 업데이트 API 200을 확인했습니다.
+  API·워커 모두 `healthy`이며 다른 컨테이너의 ID·시작 시각·실행 상태는 유지됐습니다.
+- 기존 인증서와 hook, 복구 결과는 운영 서버
+  `/home/dontskip/deployments/tls-recovery-20261201T052938Z`에 접근 제한 상태로 보관합니다.
+
 ### 2026-10-19 iOS APNs 연결 및 실기기 검증
 
 - Apple Team `HXFCFUL9YY`에 `donskip APNs production` 키(`YM7N5SN2F7`)를 생성했습니다.

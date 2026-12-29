@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:android:web": "npm run build && cap copy android",
     "start": "next start",
     "web:serve": "next dev",
     "cap:sync": "npm run build && cap sync",

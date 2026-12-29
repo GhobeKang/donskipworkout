@@ -23,6 +23,12 @@ const notification_fields = [
   },
 ];
 
+const coaching_notification_fields = [
+  { field_name: 'notification_mentor_checkin_enabled', label: '회원 운동 인증' },
+  { field_name: 'notification_mentor_message_enabled', label: '코칭 메시지' },
+  { field_name: 'notification_mentor_research_edit_enabled', label: '연구일지 수정 알림' },
+];
+
 export default function SettingsScreen({ data, options, user_uuid, onboarding_required, pending, on_save }) {
   const { t } = useLanguage();
   const [draft, set_draft] = useState(data);
@@ -63,6 +69,14 @@ export default function SettingsScreen({ data, options, user_uuid, onboarding_re
           <p className="infoText">{t('지금 출발을 누르면 당일 일반 운동 알림은 중단됩니다. 3시간 안에 인증하면 재촉 알림도 보내지 않습니다.')}</p>
           <NotificationPermissionSettings user_uuid={user_uuid} onboarding_required={onboarding_required} />
           {notification_fields.map(({ field_name, label, description }) => <div className="toggleRow" key={field_name}><span>{t(label)}{description && <small>{t(description)}</small>}</span><ToggleButton active={draft[field_name]} label={t(label)} onClick={() => change_field(field_name, !draft[field_name])} /></div>)}
+        </article>
+        <article className="settingsCard">
+          <h2><MaterialIcon>school</MaterialIcon>{t('코칭 알림')}</h2>
+          <p className="infoText">{t('이 계정의 모든 기기에 적용됩니다. 푸시를 꺼도 알림함에서 확인할 수 있어요.')}</p>
+          {coaching_notification_fields.map(({ field_name, label }) => <div className="toggleRow" key={field_name}>
+            <span>{t(label)}</span>
+            <ToggleButton active={draft[field_name]} label={t(label)} onClick={() => change_field(field_name, !draft[field_name])} />
+          </div>)}
         </article>
         <article className="settingsCard"><h2>{t("기록 재사용")}</h2><div className="toggleRow"><span>{t("과거 기록 다시 보기")}<small>{t("동의한 과거 기록을 오늘 화면에서 보여줘요.")}</small></span><ToggleButton active={draft.reuse_enabled} label={t("과거 기록 다시 보기")} onClick={() => change_field('reuse_enabled', !draft.reuse_enabled)} /></div></article>
         <article className="settingsCard roastCard">

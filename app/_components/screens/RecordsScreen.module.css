@@ -4,3 +4,7 @@
 .recordsTabs > button[aria-pressed='true'] { color: var(--accent-text); background: var(--card); font-weight: 750; box-shadow: 0 1px 3px #0001; }
 .recordsTabs > button[aria-pressed='true']::after { opacity: 1; }
 .recordsTabs > button:focus-visible { outline-offset: -2px; }
+.listTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.recordsTabs + .listTabs { margin-top: -12px; }
+.listTabs button { min-height: 44px; padding: 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.listTabs button[aria-pressed='true'] { border-color: var(--orange); color: var(--accent-text); font-weight: 750; }

@@ -1,0 +1,7 @@
+.researchList { display: grid; gap: 12px; }
+.researchList > * { margin: 0; }
+.researchList > ol > li { background: var(--card); overflow-wrap: anywhere; }
+.researchList h3 { margin: 0 auto 0 0; font-size: 15px; line-height: 1.5; }
+.researchList details { margin-top: 12px; border-top: 1px solid var(--line); }
+.researchList summary { padding-top: 10px; color: var(--muted); cursor: pointer; font-size: 13px; }
+.researchList details article { font-size: 13px; }

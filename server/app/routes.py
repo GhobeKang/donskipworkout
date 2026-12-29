@@ -21,6 +21,11 @@ from .database import (
     weeklyPromise,
     workoutSession,
 )
+from .mentorship_notifications import (
+    cancel_disabled_coaching_pushes,
+    lock_coaching_accounts,
+    notify_mentor_checkin,
+)
 from .muscle_activity import muscle_activity_comparison
 from .notification_catalog import notificationCatalog, read_notification_catalog
 from .personal_records import previous_bests_by_exercise
@@ -197,7 +202,8 @@ def replace_settings(payload: settingsData, user: userDependency, database: data
     account = database.scalar(
         select(userAccount).where(userAccount.user_id == user.user_id).with_for_update()
     )
-    values = payload.model_dump(exclude={
+    # Older apps omit coaching preferences. Preserve any choices made on another device.
+    values = payload.model_dump(exclude_unset=True, exclude={
         'schedule_days', 'country_code', 'timezone', 'body_weight_kg',
     })
     if 'body_weight_kg' in payload.model_fields_set and account.body_weight_kg != payload.body_weight_kg:
@@ -215,6 +221,7 @@ def replace_settings(payload: settingsData, user: userDependency, database: data
     database.execute(
         update(attendanceSetting).where(attendanceSetting.user_id == user.user_id).values(**values)
     )
+    cancel_disabled_coaching_pushes(database, user.user_id, values)
     database.execute(delete(scheduleDay).where(scheduleDay.user_id == user.user_id))
     database.add_all(
         scheduleDay(user_id=user.user_id, day_of_week=day) for day in payload.schedule_days
@@ -242,9 +249,12 @@ def read_today(user: userDependency, database: databaseDependency):
 @router.post('/sessions/today/actions', response_model=sessionData)
 def act_today(payload: sessionAction, user: userDependency, database: databaseDependency):
     today = local_today(user.timezone)
-    database.scalar(
-        select(userAccount).where(userAccount.user_id == user.user_id).with_for_update()
-    )
+    if payload.action == 'manual':
+        relationship_uuid = lock_coaching_accounts(database, user.user_id)
+    else:
+        database.scalar(
+            select(userAccount).where(userAccount.user_id == user.user_id).with_for_update()
+        )
     now = utc_now()
     settings = settings_output(database, user.user_id)
     session = database.scalar(
@@ -296,7 +306,7 @@ def act_today(payload: sessionAction, user: userDependency, database: databaseDe
         session.snooze_count = 1
     elif payload.action == 'rest':
         session.session_status = 'rest'
-    else:
+    elif payload.action == 'manual':
         session.session_status = 'completed'
         session.verification_type = 'manual'
         session.completed_at = now
@@ -309,6 +319,7 @@ def act_today(payload: sessionAction, user: userDependency, database: databaseDe
             'manual',
             now,
         )
+        notify_mentor_checkin(database, user, session, relationship_uuid)
     if payload.note is not None:
         session.note = payload.note
     database.commit()

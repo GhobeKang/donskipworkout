@@ -7,10 +7,13 @@ import ReportPeriodPicker from '../sharing/ReportPeriodPicker';
 import RequestState from '../ui/RequestState';
 import styles from './Mentorship.module.css';
 
-export default function MentorReport({ relationship_uuid, timezone, on_unauthorized }) {
+export default function MentorReport({ relationship_uuid, timezone, initial_workout_date, on_unauthorized }) {
   const { t } = useLanguage();
   const today = report_today(timezone);
-  const [selection, set_selection] = useState(() => ({ period_type: 'weekly', year: report_year('weekly', today), start_date: report_week_start(today) }));
+  const [selection, set_selection] = useState(() => {
+    const selected_date = initial_workout_date && initial_workout_date <= today ? initial_workout_date : today;
+    return { period_type: 'weekly', year: report_year('weekly', selected_date), start_date: report_week_start(selected_date) };
+  });
   const [query, set_query] = useState(selection);
   const [revision, set_revision] = useState(0);
   const [retry_count, set_retry_count] = useState(0);

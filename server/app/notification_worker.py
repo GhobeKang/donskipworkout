@@ -17,6 +17,7 @@ from .database import (
     userAccount,
     workerLease,
 )
+from .mentorship_notifications import coaching_notification_categories
 from .notification_catalog import read_notification_catalog
 from .notification_service import next_allowed_send_at
 from .workout_notifications import (
@@ -61,6 +62,13 @@ def build_fcm_message(event: notificationEvent, device: pushDevice, now=None):
     english = device.language == 'en'
     title = event.payload.get('title_en', event.title) if english else event.title
     body = event.payload.get('body_en', event.body) if english else event.body
+    channel_id = 'server-push'
+    if event.category in coaching_notification_categories:
+        channel_id = 'coaching-local'
+    elif event.category == workout_category or (
+        event.category == 'push_test' and event.payload.get('channel_id') == 'workout-push'
+    ):
+        channel_id = 'workout-push'
     return messaging.Message(
         token=device.token,
         notification=messaging.Notification(title=title, body=body),
@@ -69,15 +77,7 @@ def build_fcm_message(event: notificationEvent, device: pushDevice, now=None):
             priority='high',
             ttl=ttl,
             notification=messaging.AndroidNotification(
-                channel_id='workout-push'
-                if (
-                    event.category == workout_category
-                    or (
-                        event.category == 'push_test'
-                        and event.payload.get('channel_id') == 'workout-push'
-                    )
-                )
-                else 'server-push',
+                channel_id=channel_id,
                 tag=event.event_uuid,
                 icon='ic_stat_attendance',
                 sound='default',
